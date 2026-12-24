@@ -1,13 +1,12 @@
 {
-  "version_code": 3,
-  "version_name": "1.1.1",
+  "version_code": 4,
+  "version_name": "1.2.0",
   "min_supported_version_code": 2,
   "is_critical": false,
   "changelog": [
-    "Fixed 'OpenCode is unavailable / The server is not running' on fresh installs.",
-    "Auto-starts the local engine the moment sandbox setup finishes and auto-installs OpenCode CLI automatically — zero manual steps.",
-    "Instant free-model discovery the second the server connects (Big Pickle, DeepSeek V4.1 Flash Free, Flint 1.1 Free, Hy4.1 Flash Free, Iceman Free, MiMo-V2.6-Flash Free, Muse Ember 1.1 Free, Nemotron 3.5 Free).",
-    "Replaced the old OpenCode error screen with a sleek Redo AI live setup & status view with a working Start button.",
-    "Test our new in-app 8x Fast Updater directly over v1.1.0 — no uninstall needed!"
+    "ROOT CAUSE FIXED: Removed the hidden '.termux-setup' pending marker deadlock that made setup restart on every update and blocked 'Start Redo AI'.",
+    "Updating from v1.1.x to v1.2.0 keeps your existing sandbox — ZERO re-downloading on updates.",
+    "True zero-tap startup: local engine starts automatically, installs OpenCode CLI if missing, and loads all free models immediately on launch.",
+    "Complete AntiGem de-brand across the entire English string catalog (400+ labels updated to Redo AI)."
   ]
 }

@@ -3073,18 +3073,20 @@ fun ChatScreen(
                                 } else {
                                     Button(
                                         onClick = {
-                                            if (!ai.antigem.data.local.LocalEnvironmentManager.isInstalled(context)) {
+                                            if (ai.antigem.data.local.LocalEnvironmentManager.healPendingIfInstalled(context)) {
+                                                if (openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.NOT_INSTALLED) {
+                                                    viewModel.openCodeBackend.startCliJob("install")
+                                                } else {
+                                                    ai.antigem.data.local.LocalServerManager.startServer(context.applicationContext, forceRestart = true)
+                                                    viewModel.openCodeBackend.start()
+                                                    viewModel.openCodeBackend.retryConnections()
+                                                }
+                                            } else {
                                                 ai.antigem.data.local.LocalEnvironmentManager.launchInstall(
                                                     context = context.applicationContext,
                                                     authPreferences = viewModel.authPreferences,
                                                     source = ai.antigem.data.local.BootstrapSource.Official
                                                 )
-                                            } else if (openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.NOT_INSTALLED) {
-                                                viewModel.openCodeBackend.startCliJob("install")
-                                            } else {
-                                                ai.antigem.data.local.LocalServerManager.startServer(context.applicationContext, forceRestart = true)
-                                                viewModel.openCodeBackend.start()
-                                                viewModel.openCodeBackend.retryConnections()
                                             }
                                         },
                                         shape = RoundedCornerShape(14.dp),

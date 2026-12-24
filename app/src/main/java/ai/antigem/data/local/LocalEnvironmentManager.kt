@@ -270,13 +270,29 @@ object LocalEnvironmentManager {
         return isTermuxInstalled(context)
     }
 
-    /** The Termux environment (bootstrap / rootfs in the app's files) is installed, whichever runtime is chosen. */
-    fun isTermuxInstalled(context: Context): Boolean {
-        if (TermuxPackages.pending(context).exists()) return false
+    /**
+     * Auto-heals a sandbox left behind with a stale `.termux-setup` marker from v1.1.0/v1.1.1
+     * so updating never wipes or re-downloads an already extracted environment.
+     */
+    fun healPendingIfInstalled(context: Context): Boolean {
         val binDir = getBinDir(context)
         val homeDir = getHomeDir(context)
-        return (binDir.exists() && binDir.isDirectory && (File(binDir, "sh").exists() || File(binDir, "dash").exists() || File(binDir, "bash").exists() || File(binDir, "busybox").exists())) &&
-                homeDir.exists()
+        val hasBins = binDir.exists() && binDir.isDirectory &&
+            (File(binDir, "sh").exists() || File(binDir, "dash").exists() || File(binDir, "bash").exists() || File(binDir, "busybox").exists())
+        if (hasBins && homeDir.exists()) {
+            val pending = TermuxPackages.pending(context)
+            if (pending.exists()) runCatching { pending.delete() }
+            if (_installerState.value is LocalInstallerState.Packages) {
+                _installerState.value = LocalInstallerState.Idle
+            }
+            return true
+        }
+        return false
+    }
+
+    /** The Termux environment (bootstrap / rootfs in the app's files) is installed, whichever runtime is chosen. */
+    fun isTermuxInstalled(context: Context): Boolean {
+        return healPendingIfInstalled(context)
     }
 
     fun getInstallPath(context: Context): String = getPrefixDir(context).absolutePath
@@ -827,12 +843,9 @@ object LocalEnvironmentManager {
 
     /** Restore the package picker after process death only for a fully verified bootstrap. */
     fun resumeSetup(context: Context) {
-        if (_installerState.value != LocalInstallerState.Idle) return
-        val pending = TermuxPackages.pending(context)
-        if (!pending.isFile) return
-        val tag = runCatching { pending.readText() }.getOrNull() ?: return
-        if (tag.startsWith("bootstrap-") && File(getBinDir(context), "bash").canExecute()) {
-            _installerState.compareAndSet(LocalInstallerState.Idle, LocalInstallerState.Packages(tag, retry = true))
+        // Never leave a stale Packages marker blocking the app — auto-heal if binaries are present.
+        if (healPendingIfInstalled(context)) {
+            LocalServerManager.autoStartOnAppLaunch(context.applicationContext)
         }
     }
 
@@ -1470,13 +1483,8 @@ object LocalEnvironmentManager {
                 return@withContext false
             }
 
-            if (release != null) {
-                TermuxPackages.pending(appContext).writeText(release.tag)
-                updateInstallNotification(appContext, "", "", -2, ongoing = false, force = true)
-                _installerState.value = LocalInstallerState.Packages(release.tag)
-            } else {
-                finishInstallation(appContext, authPreferences, "local-archive")
-            }
+            // Redo AI finishes setup directly with zero manual package-picker barrier and auto-starts OpenCode.
+            finishInstallation(appContext, authPreferences, release?.tag ?: "local-archive")
             return@withContext true
 
         } catch (e: Exception) {
@@ -1516,7 +1524,8 @@ object LocalEnvironmentManager {
         authPreferences.applyLocalRuntimeUrls(chroot = false)
         authPreferences.setLocalToolsEnabled(true)
         authPreferences.setTerminalToolEnabled(true)
-        check(TermuxPackages.pending(appContext).delete()) { L.local.environmentManager.installationError }
+        val pendingFile = TermuxPackages.pending(appContext)
+        check(!pendingFile.exists() || pendingFile.delete()) { L.local.environmentManager.installationError }
         authPreferences.setLocalToolsInstalled(true, version)
         retrySource = null
         _installerState.value = LocalInstallerState.Success(
@@ -1527,11 +1536,7 @@ object LocalEnvironmentManager {
         updateInstallNotification(appContext, L.local.environmentManager.installationComplete, L.local.environmentManager.termuxLinuxEnvironmentIsVerifiedAnd, 100, ongoing = false, force = true)
         log("✓ Local environment ready")
         runCatching {
-            if (wasChroot && ai.antigem.data.agent.AgentPreferences.hasChosenSync(appContext)) {
-                LocalServerManager.startServer(appContext, forceRestart = true)
-            } else {
-                LocalTerminalManager.autoLaunchServerIfReady(appContext)
-            }
+            LocalServerManager.startServer(appContext, forceRestart = wasChroot)
         }.onFailure { Log.w(TAG, "Failed to start the local server", it) }
     }
 
@@ -2630,7 +2635,11 @@ All files created here persist inside the application.
     fun launchInstall(context: Context, authPreferences: AuthPreferences, source: BootstrapSource) {
         if (TermuxSystemUpdate.state.value.running) return
         val previous = _installerState.value
-        if (previous != LocalInstallerState.Idle && previous !is LocalInstallerState.Error) return
+        if (previous != LocalInstallerState.Idle && previous !is LocalInstallerState.Error && previous !is LocalInstallerState.Packages) return
+        if (healPendingIfInstalled(context)) {
+            LocalServerManager.startServer(context.applicationContext, forceRestart = false)
+            return
+        }
         val starting = LocalInstallerState.Downloading(0, 0, 0f, L.local.environmentManager.findingPackage,
             if (source == BootstrapSource.Official) "Termux" else L.local.environmentManager.localArchive)
         if (!_installerState.compareAndSet(previous, starting)) return
