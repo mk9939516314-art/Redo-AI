@@ -1,11 +1,14 @@
 {
-  "version_code": 1,
-  "version_name": "1.0.0",
-  "min_supported_version_code": 1,
+  "version_code": 2,
+  "version_name": "1.1.0",
+  "min_supported_version_code": 2,
+  "is_critical": false,
   "changelog": [
-    "Initial release of Redo AI: a clean, Claude-inspired Android AI coding assistant powered exclusively by OpenCode free models.",
-    "Removed Antigravity, Claude Code, Codex, and DeepSeek Harness from the UI and bridge runtime.",
-    "Retained full OpenCode coding capabilities including Termux runtime, file access, git integration, and built-in browser/MCP tools."
-  ],
-  "is_critical": false
+    "Custom Redo AI identity: completely detached from upstream AntiGem updater, links, and wordmark.",
+    "New bespoke Redo AI fusion emblem blending radiant terracotta petals, geometric interlocking arcs, and a luminous 4-point star core.",
+    "Direct-to-chat first launch: removed blocking notification popups and full-screen setup barriers.",
+    "Non-blocking background sandbox setup with a sleek live progress banner and 8x parallel fast downloads.",
+    "New Redo AI in-app updater with Force (is_critical) and Optional update modes, live MB/s speed, ETA, and 1-tap install.",
+    "Permanent release signing key configured so all future updates install seamlessly in-place."
+  ]
 }

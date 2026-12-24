@@ -33,6 +33,20 @@ jobs:
         with:
           go-version-file: 'agy_ide_bridge/go.mod'
 
+      - name: Parse Redo AI version
+        id: ver
+        run: |
+          VNAME=$(python3 scripts/release_version.py name)
+          echo "name=$VNAME" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VNAME" >> "$GITHUB_OUTPUT"
+          echo "apk=RedoAI-v${VNAME}-arm64.apk" >> "$GITHUB_OUTPUT"
+          NOTES=$(python3 scripts/release_version.py changelog)
+          {
+            echo "notes<<EOF"
+            echo "$NOTES"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Accept Android SDK licenses & ensure SDK/NDK
         run: |
           SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
@@ -44,13 +58,14 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare signing keystore
+      - name: Restore permanent signing keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
             echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > app/release.jks
           else
+            echo "WARNING: RELEASE_KEYSTORE_BASE64 missing — generating temporary keystore."
             keytool -genkeypair -v \
               -keystore app/release.jks \
               -alias antigem \
@@ -72,23 +87,25 @@ jobs:
             -PappId=ai.redo.ai \
             -PappName="Redo AI"
           mkdir -p output
-          cp app/build/outputs/apk/release/redoAI-release.apk output/RedoAI-v1.0.0-arm64.apk
+          cp app/build/outputs/apk/release/redoAI-release.apk "output/${{ steps.ver.outputs.apk }}"
           ls -lh output/
 
       - name: Upload Redo AI APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RedoAI-v1.0.0-arm64
-          path: output/RedoAI-v1.0.0-arm64.apk
+          name: RedoAI-${{ steps.ver.outputs.tag }}-arm64
+          path: output/${{ steps.ver.outputs.apk }}
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete v1.0.0 --yes 2>/dev/null || true
-          gh release create v1.0.0 output/RedoAI-v1.0.0-arm64.apk \
-            --title "Redo AI v1.0.0" \
-            --notes "Claude-inspired Android AI coding assistant powered exclusively by free OpenCode models." \
+          TAG="${{ steps.ver.outputs.tag }}"
+          APK="output/${{ steps.ver.outputs.apk }}"
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release create "$TAG" "$APK" \
+            --title "Redo AI $TAG" \
+            --notes "${{ steps.ver.outputs.notes }}" \
             --latest
 
       - name: Clean up keystore

@@ -206,9 +206,8 @@ internal fun AppInformation() {
             Column {
                 SettingsGroupLabel(details.resourcesRepository)
                 SettingsRowGroup(listOf(
-                    link(details.discordCommunity, stringResource(R.string.discord_invite_url), Icons.Outlined.Forum),
-                    link(details.githubRepository, "https://github.com/antigem/antigem", Icons.Outlined.Code),
-                    link(details.releaseChangelogs, "https://github.com/antigem/antigem/releases", Icons.Outlined.History)
+                    link("Redo AI GitHub", "https://github.com/mk9939516314-art/Redo-AI", Icons.Outlined.Code),
+                    link("Releases & Updates", "https://github.com/mk9939516314-art/Redo-AI/releases", Icons.Outlined.History)
                 ))
             }
         }

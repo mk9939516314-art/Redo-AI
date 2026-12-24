@@ -1,58 +1,107 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Redo AI mark: warm organic starburst in soft cream on terracotta -->
+<!-- Redo AI bespoke fusion emblem:
+     1) Warm terracotta radiant starburst rays (Claude-inspired warmth)
+     2) Interlocking geometric ribbon knot (ChatGPT-inspired continuous symmetry)
+     3) Luminous 4-point sparkle core (Gemini-inspired clarity) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:scaleX="0.92"
-        android:scaleY="0.92">
-        <!-- 10 radial tapered rays centered at (54, 54) -->
-        <path
-            android:fillColor="#FFFAF9F5"
-            android:pathData="M54,24 C56.2,24 57.5,26 57.2,30 L55.4,50.5 C55.2,52.2 52.8,52.2 52.6,50.5 L50.8,30 C50.5,26 51.8,24 54,24 Z" />
-        <path
-            android:fillColor="#FFFAF9F5"
-            android:pathData="M54,84 C51.8,84 50.5,82 50.8,78 L52.6,57.5 C52.8,55.8 55.2,55.8 55.4,57.5 L57.2,78 C57.5,82 56.2,84 54,84 Z" />
-        <path
-            android:fillColor="#FFFAF9F5"
-            android:pathData="M24,54 C24,51.8 26,50.5 30,50.8 L50.5,52.6 C52.2,52.8 52.2,55.2 50.5,55.4 L30,57.2 C26,57.5 24,56.2 24,54 Z" />
-        <path
-            android:fillColor="#FFFAF9F5"
-            android:pathData="M84,54 C84,56.2 82,57.5 78,57.2 L57.5,55.4 C55.8,55.2 55.8,52.8 57.5,52.6 L78,50.8 C82,50.5 84,51.8 84,54 Z" />
-        <group android:pivotX="54" android:pivotY="54" android:rotation="45">
-            <path
-                android:fillColor="#FFFAF9F5"
-                android:pathData="M54,25.5 C56.1,25.5 57.3,27.4 57,31.2 L55.3,50.6 C55.1,52.2 52.9,52.2 52.7,50.6 L51,31.2 C50.7,27.4 51.9,25.5 54,25.5 Z" />
-            <path
-                android:fillColor="#FFFAF9F5"
-                android:pathData="M54,82.5 C51.9,82.5 50.7,80.6 51,76.8 L52.7,57.4 C52.9,55.8 55.1,55.8 55.3,57.4 L57,76.8 C57.3,80.6 56.1,82.5 54,82.5 Z" />
-            <path
-                android:fillColor="#FFFAF9F5"
-                android:pathData="M25.5,54 C25.5,51.9 27.4,50.7 31.2,51 L50.6,52.7 C52.2,52.9 52.2,55.1 50.6,55.3 L31.2,57 C27.4,57.3 25.5,56.1 25.5,54 Z" />
-            <path
-                android:fillColor="#FFFAF9F5"
-                android:pathData="M82.5,54 C82.5,56.1 80.6,57.3 76.8,57 L57.4,55.3 C55.8,55.1 55.8,52.9 57.4,52.7 L76.8,51 C80.6,50.7 82.5,51.9 82.5,54 Z" />
-        </group>
-        <group android:pivotX="54" android:pivotY="54" android:rotation="22.5">
-            <path
-                android:fillColor="#FFFAF9F5"
-                android:pathData="M54,28.5 C55.7,28.5 56.7,30.1 56.5,33.2 L55.1,50.8 C54.9,52.1 53.1,52.1 52.9,50.8 L51.5,33.2 C51.3,30.1 52.3,28.5 54,28.5 Z" />
-            <path
-                android:fillColor="#FFFAF9F5"
-                android:pathData="M54,79.5 C52.3,79.5 51.3,77.9 51.5,74.8 L52.9,57.2 C53.1,55.9 54.9,55.9 55.1,57.2 L56.5,74.8 C56.7,77.9 55.7,79.5 54,79.5 Z" />
-            <path
-                android:fillColor="#FFFAF9F5"
-                android:pathData="M28.5,54 C28.5,52.3 30.1,51.3 33.2,51.5 L50.8,52.9 C52.1,53.1 52.1,54.9 50.8,55.1 L33.2,56.5 C30.1,56.7 28.5,55.7 28.5,54 Z" />
-            <path
-                android:fillColor="#FFFAF9F5"
-                android:pathData="M79.5,54 C79.5,55.7 77.9,56.7 74.8,56.5 L57.2,55.1 C55.9,54.9 55.9,53.1 57.2,52.9 L74.8,51.5 C77.9,51.3 79.5,52.3 79.5,54 Z" />
-        </group>
-        <path
-            android:fillColor="#FFFAF9F5"
-            android:pathData="M54,48a6,6 0,1 0,0 12a6,6 0,1 0,0 -12Z" />
+
+    <!-- Layer 1: 6 warm radiant outer petals (alternating terracotta & warm amber) -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="0">
+        <path android:pathData="M54,22 C58.5,22 61,27 59.5,33 L56.2,46 C55.4,48.5 52.6,48.5 51.8,46 L48.5,33 C47,27 49.5,22 54,22 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="22" android:endX="54" android:endY="48"
+                    android:startColor="#FFF0A27A" android:endColor="#FFD97757" />
+            </aapt:attr>
+        </path>
     </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="60">
+        <path android:pathData="M54,22 C58.5,22 61,27 59.5,33 L56.2,46 C55.4,48.5 52.6,48.5 51.8,46 L48.5,33 C47,27 49.5,22 54,22 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="22" android:endX="54" android:endY="48"
+                    android:startColor="#FFE88A65" android:endColor="#FFC6613F" />
+            </aapt:attr>
+        </path>
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="120">
+        <path android:pathData="M54,22 C58.5,22 61,27 59.5,33 L56.2,46 C55.4,48.5 52.6,48.5 51.8,46 L48.5,33 C47,27 49.5,22 54,22 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="22" android:endX="54" android:endY="48"
+                    android:startColor="#FFF0A27A" android:endColor="#FFD97757" />
+            </aapt:attr>
+        </path>
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="180">
+        <path android:pathData="M54,22 C58.5,22 61,27 59.5,33 L56.2,46 C55.4,48.5 52.6,48.5 51.8,46 L48.5,33 C47,27 49.5,22 54,22 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="22" android:endX="54" android:endY="48"
+                    android:startColor="#FFE88A65" android:endColor="#FFC6613F" />
+            </aapt:attr>
+        </path>
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="240">
+        <path android:pathData="M54,22 C58.5,22 61,27 59.5,33 L56.2,46 C55.4,48.5 52.6,48.5 51.8,46 L48.5,33 C47,27 49.5,22 54,22 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="22" android:endX="54" android:endY="48"
+                    android:startColor="#FFF0A27A" android:endColor="#FFD97757" />
+            </aapt:attr>
+        </path>
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="300">
+        <path android:pathData="M54,22 C58.5,22 61,27 59.5,33 L56.2,46 C55.4,48.5 52.6,48.5 51.8,46 L48.5,33 C47,27 49.5,22 54,22 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="22" android:endX="54" android:endY="48"
+                    android:startColor="#FFE88A65" android:endColor="#FFC6613F" />
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Layer 2: Interlocking geometric hexagonal ribbon knot (continuous stroke loops) -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="30">
+        <path
+            android:pathData="M54,31 C63.5,31 70,37.5 67.5,46.5 C65,55.5 58,58.5 54,58.5"
+            android:strokeColor="#FFFAF9F5"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="150">
+        <path
+            android:pathData="M54,31 C63.5,31 70,37.5 67.5,46.5 C65,55.5 58,58.5 54,58.5"
+            android:strokeColor="#FFF3CEB3"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="270">
+        <path
+            android:pathData="M54,31 C63.5,31 70,37.5 67.5,46.5 C65,55.5 58,58.5 54,58.5"
+            android:strokeColor="#FFFAF9F5"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round"
+            android:fillColor="@android:color/transparent" />
+    </group>
+
+    <!-- Inner dark contrast halo so the luminous star pops cleanly -->
+    <path
+        android:fillColor="#FF1B1614"
+        android:pathData="M54,40a14,14 0,1 0,0 28a14,14 0,1 0,0 -28Z" />
+
+    <!-- Layer 3: Sharp luminous 4-point sparkle core (Gemini-inspired precision) -->
+    <path android:pathData="M54,40.5 C55.6,49.5 58.5,52.4 67.5,54 C58.5,55.6 55.6,58.5 54,67.5 C52.4,58.5 49.5,55.6 40.5,54 C49.5,52.4 52.4,49.5 54,40.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="40"
+                android:startY="40"
+                android:endX="68"
+                android:endY="68"
+                android:startColor="#FFFFFBF6"
+                android:endColor="#FFF0A27A" />
+        </aapt:attr>
+    </path>
 </vector>

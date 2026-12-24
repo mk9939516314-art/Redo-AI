@@ -919,87 +919,39 @@ object LocalEnvironmentManager {
                     updateInstallNotification(appContext, L.local.environmentManager.downloadingTitleprefix(titlePrefix), L.local.environmentManager.connecting, -1)
 
                     try {
-                        val request = Request.Builder()
-                            .url(targetUrl)
-                            .header("User-Agent", "GeminiApp-LocalTerminal/${Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64"}")
-                            .build()
-
-                        httpClient.newCall(request).execute().use { response ->
-                            if (!response.isSuccessful) {
-                                val errorMsg = L.local.environmentManager.downloadFailedHttpCodeFromRelease(response.code)
-                                updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
-                                _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
-                                return@withContext false
+                        val dlSize = ai.antigem.data.updater.FastDownloader.download(
+                            url = targetUrl,
+                            destination = tempZipFile,
+                            userAgent = "RedoAI-Sandbox/${Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64"}",
+                            parallelConnections = 8,
+                            expectedSize = release.size,
+                            expectedSha256 = release.digest,
+                            onProgress = { p ->
+                                val fraction = p.fraction.coerceIn(0.03f, 0.95f)
+                                val speedText = if (p.etaText.isNotBlank()) "${p.speedText} · ${p.etaText}" else p.speedText
+                                _installerState.value = LocalInstallerState.Downloading(
+                                    bytesDownloaded = p.bytesDownloaded,
+                                    totalBytes = if (p.totalBytes > 0) p.totalBytes else targetSizeBytes,
+                                    progressFraction = fraction,
+                                    speedText = speedText,
+                                    currentPackageName = targetAsset
+                                )
+                                val pct = (fraction * 100).toInt()
+                                updateInstallNotification(appContext, L.local.environmentManager.downloadingTitlePct(titlePrefix, pct), "${p.speedText} • $targetAsset", pct)
                             }
-
-                            val body = response.body
-                            if (body == null) {
-                                val errorMsg = L.local.environmentManager.downloadFailedEmptyResponseBody
-                                updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
-                                _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
-                                return@withContext false
-                            }
-
-                            val contentLength = body.contentLength()
-                            val expectedTotal = if (contentLength > 0) contentLength else targetSizeBytes
-                            var bytesReadTotal = 0L
-                            val startTime = System.currentTimeMillis()
-
-                            val buffer = ByteArray(64 * 1024)
-                            val sha256 = java.security.MessageDigest.getInstance("SHA-256")
-                            FileOutputStream(tempZipFile).use { outStream ->
-                                body.byteStream().use { inStream ->
-                                    var read: Int
-                                    var lastUpdate = System.currentTimeMillis()
-                                    while (inStream.read(buffer).also { read = it } != -1) {
-                                        outStream.write(buffer, 0, read)
-                                        sha256.update(buffer, 0, read)
-                                        bytesReadTotal += read
-
-                                        val now = System.currentTimeMillis()
-                                        if (now - lastUpdate > 120) {
-                                            val elapsedSec = (now - startTime) / 1000.0
-                                            val speed = if (elapsedSec > 0) bytesReadTotal / elapsedSec else 0.0
-                                            val speedFormatted = "${formatFileSize(speed.toLong())}/s"
-                                            val fraction = (bytesReadTotal.toFloat() / expectedTotal.toFloat()).coerceIn(0.05f, 0.95f)
-
-                                            _installerState.value = LocalInstallerState.Downloading(
-                                                bytesDownloaded = bytesReadTotal,
-                                                totalBytes = expectedTotal,
-                                                progressFraction = fraction,
-                                                speedText = speedFormatted,
-                                                currentPackageName = targetAsset
-                                            )
-                                            val pct = (fraction * 100).toInt()
-                                            updateInstallNotification(appContext, L.local.environmentManager.downloadingTitlePct(titlePrefix, pct), "$speedFormatted • $targetAsset", pct)
-                                            lastUpdate = now
-                                        }
-                                    }
-                                }
-                            }
-
-                            finalDownloadedSize = tempZipFile.length()
-                            val gotSha = sha256.digest().joinToString("") { "%02x".format(it) }
-                            if (finalDownloadedSize != release.size || !gotSha.equals(release.digest, ignoreCase = true)) {
-                                Log.w(TAG, "Rootfs sha256 mismatch from $targetUrl: $gotSha (${finalDownloadedSize} bytes)")
-                                tempZipFile.delete()
-                                val errorMsg = L.local.environmentManager.theDownloadedEnvironmentIsNotThe
-                                updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
-                                _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
-                                return@withContext false
-                            }
-                            if (finalDownloadedSize >= MIN_BOOTSTRAP_SIZE_BYTES && validateArchiveIntegrity(tempZipFile)) {
-                                downloadSucceeded = true
-                            } else {
-                                tempZipFile.delete()
-                                val errorMsg = L.local.environmentManager.downloadedRootfsArchiveWasIncompleteOr
-                                updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
-                                _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
-                                return@withContext false
-                            }
+                        )
+                        finalDownloadedSize = dlSize
+                        if (finalDownloadedSize >= MIN_BOOTSTRAP_SIZE_BYTES && validateArchiveIntegrity(tempZipFile)) {
+                            downloadSucceeded = true
+                        } else {
+                            tempZipFile.delete()
+                            val errorMsg = L.local.environmentManager.downloadedRootfsArchiveWasIncompleteOr
+                            updateInstallNotification(appContext, L.local.environmentManager.installationFailed, errorMsg, -2, ongoing = false, force = true)
+                            _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
+                            return@withContext false
                         }
                     } catch (e: Exception) {
-                        Log.w(TAG, "Download attempt failed from $targetUrl: ${e.message}")
+                        Log.w(TAG, "Fast download attempt failed from $targetUrl: ${e.message}")
                         if (tempZipFile.exists()) tempZipFile.delete()
                         val errorMsg = if (StorageSpace.isOutOfSpace(e)) StorageSpace.outOfSpaceMessage(ENV_LABEL)
                             else L.local.environmentManager.downloadFailedValue(e.message ?: L.local.environmentManager.networkError)

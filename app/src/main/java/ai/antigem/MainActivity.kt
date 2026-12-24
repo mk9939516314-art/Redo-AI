@@ -411,9 +411,8 @@ class MainActivity : ComponentActivity() {
 
             val context = androidx.compose.ui.platform.LocalContext.current
             val view = androidx.compose.ui.platform.LocalView.current
-            var showPermissionsDialog by remember {
-                mutableStateOf(!ai.antigem.ui.components.PermissionUtils.hasNotificationPermission(context))
-            }
+            // Redo AI opens directly into Chat — no blocking notification dialog or full-screen setup gate.
+            var showPermissionsDialog by remember { mutableStateOf(false) }
 
             var isInstalledState by remember {
                 mutableStateOf(
@@ -422,13 +421,32 @@ class MainActivity : ComponentActivity() {
                     )
                 )
             }
-            var hasSkippedInstaller by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+            var hasSkippedInstaller by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
 
-            // After the first setup, the install screen again only for someone who has nothing installed and didn't pick
-            // something else in the setup (skip, a server, a PC). Remote mode runs everything on the server: nothing to
-            // install on the phone.
-            val showFullScreenInstaller = setupDone && !isInstalledState && !hasSkippedInstaller &&
-                !ai.antigem.data.preferences.AuthPreferences.currentRemoteMode && ai.antigem.ui.onboarding.FirstSetup.linux == null
+            // Auto-start quiet background sandbox installation on first launch while user stays in Chat.
+            LaunchedEffect(isInstalledState) {
+                if (!isInstalledState && !ai.antigem.data.preferences.AuthPreferences.currentRemoteMode) {
+                    ai.antigem.data.local.LocalEnvironmentManager.launchInstall(
+                        context = applicationContext,
+                        authPreferences = chatViewModel.authPreferences,
+                        source = ai.antigem.data.local.BootstrapSource.Official
+                    )
+                }
+            }
+            val bgInstallerState by ai.antigem.data.local.LocalEnvironmentManager.installerState.collectAsState()
+            LaunchedEffect(bgInstallerState) {
+                if (bgInstallerState is ai.antigem.data.local.LocalInstallerState.Success ||
+                    bgInstallerState is ai.antigem.data.local.LocalInstallerState.Packages
+                ) {
+                    isInstalledState = ai.antigem.data.local.LocalEnvironmentManager.isInstalled(applicationContext)
+                    if (isInstalledState) {
+                        ai.antigem.data.local.LocalServerManager.startServer(applicationContext, forceRestart = false)
+                    }
+                }
+            }
+
+            // Never block Chat with the full-screen installer.
+            val showFullScreenInstaller = false
             // the welcome page's "newer version" card opened the update dialog
             var setupUpdateOpen by remember { mutableStateOf(false) }
 
@@ -1157,6 +1175,23 @@ class MainActivity : ComponentActivity() {
                                 // "Add to home screen" anywhere: the icon dialog first (Settings, chats, browser, mini apps)
                                 ai.antigem.ui.homescreen.ShortcutIconHost(fallback = true)
 
+                                // Non-blocking background sandbox setup progress popup (stays inside Chat)
+                                if (visibleMode == AppViewMode.CHAT) {
+                                    ai.antigem.ui.components.BackgroundSetupBanner(
+                                        onRetry = {
+                                            ai.antigem.data.local.LocalEnvironmentManager.launchInstall(
+                                                context = applicationContext,
+                                                authPreferences = chatViewModel.authPreferences,
+                                                source = ai.antigem.data.local.BootstrapSource.Official
+                                            )
+                                        },
+                                        modifier = Modifier
+                                            .align(Alignment.TopCenter)
+                                            .statusBarsPadding()
+                                            .padding(top = 56.dp)
+                                    )
+                                }
+
                                 // Real-time floating live diagnostics overlay (JVM Threads, OkHttp queues, connections, lag)
                                 if (isFloatingDiagnosticsEnabled) {
                                     ai.antigem.ui.components.FloatingDiagnosticsOverlay(
@@ -1223,15 +1258,10 @@ class MainActivity : ComponentActivity() {
                                 var answeredNotices by remember { mutableStateOf(emptySet<String>()) }
                                 val otherDialogOpen = showNetworkInspectorDialog || showSwitcherToolsInstall ||
                                     incomingFiles != null || updateView == UpdateView.EXPANDED
+                                // Only show Redo AI's own update popup — suppress all upstream AntiGem notices/quizzes.
                                 val dueNotice: String? = when {
                                     !appUpdateCheckDone -> null
                                     pendingUpdateInfo != null -> "update"
-                                    showBetaOffNotice -> "beta_off"
-                                    settingsResetNotice -> "settings_reset"
-                                    languageUpdateOffer != null -> "language"
-                                    !securityReviewDone && "security" !in answeredNotices -> "security"
-                                    !launcherQuestionDone && "terminal_icon" !in answeredNotices -> "terminal_icon"
-                                    linuxDue && !linuxUpdate.running -> "termux_update"
                                     else -> null
                                 }
                                 var shownNotice by remember { mutableStateOf<String?>(null) }

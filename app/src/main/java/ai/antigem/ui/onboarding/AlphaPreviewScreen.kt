@@ -49,7 +49,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlin.random.Random
 
 private const val STABLE_VERSION = "2.0.9"
-private const val STABLE_URL = "https://github.com/antigem/antigem/releases/tag/v$STABLE_VERSION"
+private const val STABLE_URL = "https://github.com/mk9939516314-art/Redo-AI/releases/latest"
 
 /** Shown before MainActivity creates the chat model or resumes an incomplete setup. */
 @Composable
