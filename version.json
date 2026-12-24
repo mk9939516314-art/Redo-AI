@@ -1,14 +1,13 @@
 {
-  "version_code": 2,
-  "version_name": "1.1.0",
+  "version_code": 3,
+  "version_name": "1.1.1",
   "min_supported_version_code": 2,
   "is_critical": false,
   "changelog": [
-    "Custom Redo AI identity: completely detached from upstream AntiGem updater, links, and wordmark.",
-    "New bespoke Redo AI fusion emblem blending radiant terracotta petals, geometric interlocking arcs, and a luminous 4-point star core.",
-    "Direct-to-chat first launch: removed blocking notification popups and full-screen setup barriers.",
-    "Non-blocking background sandbox setup with a sleek live progress banner and 8x parallel fast downloads.",
-    "New Redo AI in-app updater with Force (is_critical) and Optional update modes, live MB/s speed, ETA, and 1-tap install.",
-    "Permanent release signing key configured so all future updates install seamlessly in-place."
+    "Fixed 'OpenCode is unavailable / The server is not running' on fresh installs.",
+    "Auto-starts the local engine the moment sandbox setup finishes and auto-installs OpenCode CLI automatically — zero manual steps.",
+    "Instant free-model discovery the second the server connects (Big Pickle, DeepSeek V4.1 Flash Free, Flint 1.1 Free, Hy4.1 Flash Free, Iceman Free, MiMo-V2.6-Flash Free, Muse Ember 1.1 Free, Nemotron 3.5 Free).",
+    "Replaced the old OpenCode error screen with a sleek Redo AI live setup & status view with a working Start button.",
+    "Test our new in-app 8x Fast Updater directly over v1.1.0 — no uninstall needed!"
   ]
 }

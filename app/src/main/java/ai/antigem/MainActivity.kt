@@ -424,14 +424,19 @@ class MainActivity : ComponentActivity() {
             }
             var hasSkippedInstaller by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
 
-            // Auto-start quiet background sandbox installation on first launch while user stays in Chat.
+            // Auto-start quiet background sandbox installation OR start local server immediately if already installed.
             LaunchedEffect(isInstalledState) {
-                if (!isInstalledState && !ai.antigem.data.preferences.AuthPreferences.currentRemoteMode) {
-                    ai.antigem.data.local.LocalEnvironmentManager.launchInstall(
-                        context = applicationContext,
-                        authPreferences = chatViewModel.authPreferences,
-                        source = ai.antigem.data.local.BootstrapSource.Official
-                    )
+                if (!ai.antigem.data.preferences.AuthPreferences.currentRemoteMode) {
+                    if (!isInstalledState) {
+                        ai.antigem.data.local.LocalEnvironmentManager.launchInstall(
+                            context = applicationContext,
+                            authPreferences = chatViewModel.authPreferences,
+                            source = ai.antigem.data.local.BootstrapSource.Official
+                        )
+                    } else {
+                        ai.antigem.data.local.LocalServerManager.autoStartOnAppLaunch(applicationContext)
+                        chatViewModel.openCodeBackend.start()
+                    }
                 }
             }
             val bgInstallerState by ai.antigem.data.local.LocalEnvironmentManager.installerState.collectAsState()

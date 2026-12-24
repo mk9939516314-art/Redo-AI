@@ -349,9 +349,27 @@ class OpenCodeChatBackend(
 
     // ------------------------------------------------------------------ lifecycle
 
-    /** OpenCode is enabled: check the server, load models and chats, follow the event stream. */
+    @Volatile private var autoInstallAttempted = false
+    private var serverWatchJob: Job? = null
+
+    /** OpenCode is enabled: check the server, auto-install if needed, load free models, follow events. */
     fun start() {
         if (loopJob?.isActive == true) return
+        // React immediately the instant the local bridge transitions to Running (no 15s wait).
+        serverWatchJob?.cancel()
+        serverWatchJob = backendScope.launch {
+            var lastWasRunning = false
+            ai.antigem.data.local.LocalServerManager.status.collect { st ->
+                val running = st is ai.antigem.data.local.LocalServerStatus.Running
+                if (running && !lastWasRunning) {
+                    refreshStatus(showProgress = true)
+                    refreshModels()
+                    refreshAgents()
+                    refreshSlashCommands()
+                }
+                lastWasRunning = running
+            }
+        }
         loopJob = backendScope.launch {
             refreshStatus()
             refreshModels()
@@ -359,8 +377,10 @@ class OpenCodeChatBackend(
             refreshSlashCommands()
             while (isActive) {
                 refreshSessions()
-                delay(if (_state.value == OpenCodeState.READY) 60_000 else 15_000)
+                val ready = _state.value == OpenCodeState.READY && _allModels.value.isNotEmpty()
+                delay(if (ready) 60_000 else 3_000)
                 if (_state.value != OpenCodeState.READY) refreshStatus()
+                else if (_allModels.value.isEmpty() && modelsJob?.isActive != true) refreshModels()
             }
         }
         eventsJob = backendScope.launch(worker) {
@@ -390,6 +410,7 @@ class OpenCodeChatBackend(
     /** OpenCode was turned off: stop everything and forget its chats. */
     fun stop() {
         loopJob?.cancel(); loopJob = null
+        serverWatchJob?.cancel(); serverWatchJob = null
         eventsJob?.cancel(); eventsJob = null
         modelsJob?.cancel(); modelsJob = null
         agentsJob?.cancel(); agentsJob = null
@@ -475,6 +496,13 @@ class OpenCodeChatBackend(
             .onSuccess { st ->
                 _status.value = st
                 _state.value = if (st.installed) OpenCodeState.READY else OpenCodeState.NOT_INSTALLED
+                // Fresh Redo AI installs automatically download & set up OpenCode CLI (free models) in the background.
+                if (!st.installed && !autoInstallAttempted && _cliJob.value?.running != true) {
+                    autoInstallAttempted = true
+                    startCliJob("install")
+                } else if (st.installed && _allModels.value.isEmpty() && modelsJob?.isActive != true) {
+                    refreshModels()
+                }
             }
             .onFailure { e ->
                 _state.value = when {
@@ -583,12 +611,15 @@ class OpenCodeChatBackend(
                             val rawId = m.str("id").orEmpty()
                             val id = "$provider/$rawId"
                             val costArr = m.a("cost")
+                            val rawName = m.str("name").orEmpty()
                             val free = if (!costArr.isNullOrEmpty()) {
                                 costArr.firstOrNull().obj()?.let { c ->
                                     (c.dbl("input") ?: 1.0) == 0.0 && (c.dbl("output") ?: 1.0) == 0.0
                                 } == true
                             } else {
-                                rawId.endsWith(":free", ignoreCase = true) || rawId.endsWith("-free", ignoreCase = true)
+                                rawId.endsWith(":free", ignoreCase = true) ||
+                                    rawId.endsWith("-free", ignoreCase = true) ||
+                                    rawName.contains("free", ignoreCase = true)
                             }
                             // Redo AI strictly keeps FREE OpenCode models only.
                             if (!free) return@mapNotNull null

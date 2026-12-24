@@ -2999,22 +2999,115 @@ fun ChatScreen(
                                 serverStarting = serverRestarting
                             )
                         } else if (isOpenCodeChat && openCodeState != ai.antigem.data.agent.opencode.OpenCodeState.READY) {
-                            ai.antigem.ui.agents.AgentSetupPrompt(
-                                agent = ai.antigem.domain.model.AgentKind.OPENCODE,
-                                title = when (openCodeState) {
-                                    ai.antigem.data.agent.opencode.OpenCodeState.CHECKING -> L.chat.screen.startingOpencode
-                                    ai.antigem.data.agent.opencode.OpenCodeState.NOT_INSTALLED -> L.chat.screen.opencodeIsNotInstalled
-                                    else -> L.chat.screen.opencodeIsUnavailable
-                                },
-                                message = if (openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.CHECKING)
-                                    L.chat.screen.waitingForTheServerToCome
-                                else openCodeEntry?.detail ?: openCodeState.label,
-                                statusColor = openCodeEntry?.color,
-                                actionLabel = openCodeEntry?.action?.label,
-                                onAction = { openCodeEntry?.action?.onClick?.invoke() },
-                                secondaryLabel = if (openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.CHECKING) null else L.common.serverLogs,
-                                onSecondary = { showLocalServerOutputDialog = true }
-                            )
+                            val installerState by ai.antigem.data.local.LocalEnvironmentManager.installerState.collectAsState()
+                            val ocCliJob by viewModel.openCodeBackend.cliJob.collectAsState()
+                            val localInstalled = remember(installerState, serverStatus) {
+                                ai.antigem.data.local.LocalEnvironmentManager.isInstalled(context)
+                            }
+                            val isSettingUpSandbox = installerState is ai.antigem.data.local.LocalInstallerState.Downloading ||
+                                installerState is ai.antigem.data.local.LocalInstallerState.Extracting ||
+                                installerState is ai.antigem.data.local.LocalInstallerState.Configuring ||
+                                installerState is ai.antigem.data.local.LocalInstallerState.Verifying
+                            val isInstallingCli = ocCliJob?.running == true
+                            val isServerBooting = serverStatus is ai.antigem.data.local.LocalServerStatus.Starting ||
+                                openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.CHECKING
+
+                            val cardTitle = when {
+                                isSettingUpSandbox -> "Preparing Redo AI…"
+                                isInstallingCli -> "Installing free AI engine…"
+                                isServerBooting -> "Starting Redo AI…"
+                                !localInstalled -> "Setting up your workspace"
+                                openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.NOT_INSTALLED -> "Ready to install free models"
+                                else -> "Redo AI engine is paused"
+                            }
+                            val cardMessage = when (val inst = installerState) {
+                                is ai.antigem.data.local.LocalInstallerState.Downloading ->
+                                    "Downloading runtime · ${(inst.progressFraction * 100).toInt()}%" +
+                                        if (inst.speedText.isNotBlank()) " · ${inst.speedText}" else ""
+                                is ai.antigem.data.local.LocalInstallerState.Extracting ->
+                                    "Unpacking workspace · ${(inst.progressFraction * 100).toInt()}%"
+                                is ai.antigem.data.local.LocalInstallerState.Configuring ->
+                                    "Configuring coding tools…"
+                                is ai.antigem.data.local.LocalInstallerState.Verifying ->
+                                    "Verifying sandbox…"
+                                else -> when {
+                                    isInstallingCli -> "Downloading OpenCode CLI & loading free models…"
+                                    isServerBooting -> "Connecting to OpenCode free models…"
+                                    !localInstalled -> "Tap Start to finish the one-time fast setup (free models included)."
+                                    openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.NOT_INSTALLED ->
+                                        "Tap Install to download OpenCode and unlock all free models."
+                                    else -> "Tap Start to launch the engine and load your free models."
+                                }
+                            }
+                            val isBusy = isSettingUpSandbox || isInstallingCli || isServerBooting
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.padding(horizontal = 20.dp)
+                            ) {
+                                ai.antigem.ui.components.RedoAiStarburst(
+                                    modifier = Modifier.size(56.dp),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(Modifier.height(18.dp))
+                                Text(
+                                    text = cardTitle,
+                                    fontFamily = FontFamily.Serif,
+                                    fontSize = 24.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = cardMessage,
+                                    fontSize = 13.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(Modifier.height(20.dp))
+                                if (isBusy) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(26.dp),
+                                        strokeWidth = 2.5.dp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                } else {
+                                    Button(
+                                        onClick = {
+                                            if (!ai.antigem.data.local.LocalEnvironmentManager.isInstalled(context)) {
+                                                ai.antigem.data.local.LocalEnvironmentManager.launchInstall(
+                                                    context = context.applicationContext,
+                                                    authPreferences = viewModel.authPreferences,
+                                                    source = ai.antigem.data.local.BootstrapSource.Official
+                                                )
+                                            } else if (openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.NOT_INSTALLED) {
+                                                viewModel.openCodeBackend.startCliJob("install")
+                                            } else {
+                                                ai.antigem.data.local.LocalServerManager.startServer(context.applicationContext, forceRestart = true)
+                                                viewModel.openCodeBackend.start()
+                                                viewModel.openCodeBackend.retryConnections()
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = Color.White
+                                        ),
+                                        modifier = Modifier.height(46.dp)
+                                    ) {
+                                        Text(
+                                            text = if (openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.NOT_INSTALLED && localInstalled)
+                                                "Install Free Models" else "Start Redo AI",
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 12.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                    TextButton(onClick = { showLocalServerOutputDialog = true }) {
+                                        Text("Server logs", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
                         } else if (isCodexChat && codexState != ai.antigem.data.agent.codex.CodexState.READY) {
                             ai.antigem.ui.agents.AgentSetupPrompt(
                                 agent = ai.antigem.domain.model.AgentKind.CODEX,
