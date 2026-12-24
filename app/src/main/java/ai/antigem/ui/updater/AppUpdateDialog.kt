@@ -523,7 +523,3 @@ fun AppUpdateDialog(
     }
 }
 
-@Composable
-fun BetaOffNoticeDialog(onDismiss: () -> Unit) {
-    LaunchedEffect(Unit) { onDismiss() }
-}

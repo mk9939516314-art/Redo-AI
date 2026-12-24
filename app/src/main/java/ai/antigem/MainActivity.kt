@@ -53,6 +53,7 @@ import ai.antigem.ui.components.LocalBottomSpace
 import ai.antigem.ui.components.BottomNavigationBar
 import ai.antigem.ui.components.rememberBottomBar
 import ai.antigem.ui.components.overviewPage
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import ai.antigem.ui.components.hiddenWhileOffscreen
@@ -1186,7 +1187,7 @@ class MainActivity : ComponentActivity() {
                                             )
                                         },
                                         modifier = Modifier
-                                            .align(Alignment.TopCenter)
+                                            .align(androidx.compose.ui.Alignment.TopCenter)
                                             .statusBarsPadding()
                                             .padding(top = 56.dp)
                                     )
