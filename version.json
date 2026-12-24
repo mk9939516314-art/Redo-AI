@@ -1,12 +1,13 @@
 {
-  "version_code": 4,
-  "version_name": "1.2.0",
+  "version_code": 5,
+  "version_name": "1.3.0",
   "min_supported_version_code": 2,
   "is_critical": false,
   "changelog": [
-    "ROOT CAUSE FIXED: Removed the hidden '.termux-setup' pending marker deadlock that made setup restart on every update and blocked 'Start Redo AI'.",
-    "Updating from v1.1.x to v1.2.0 keeps your existing sandbox — ZERO re-downloading on updates.",
-    "True zero-tap startup: local engine starts automatically, installs OpenCode CLI if missing, and loads all free models immediately on launch.",
-    "Complete AntiGem de-brand across the entire English string catalog (400+ labels updated to Redo AI)."
+    "Curated 4-model Redo AI lineup: Rewa 4.1 (default), Mira 3.6, Ron V1.1 Super, and Ky4.1.",
+    "Removed 'OpenCode' and 'AntiGem' branding across the entire app, drawer, model picker, and AI system identity.",
+    "Updated sidebar menu: replaced Mini Apps and Accounts with Connectors, Images, and More.",
+    "Removed the token usage/cache pill under replies for a pure, clean Claude-style reading experience.",
+    "Cleaner 'Setting up Redo AI…' state while first-launch components initialize, and suppressed raw internal switch notices."
   ]
 }

@@ -130,6 +130,7 @@ internal fun ChatHistoryDrawer(
     onForkConversation: (String) -> Unit = {},
     onTerminateInstance: (String) -> Unit = {},
     onOpenSettings: () -> Unit,
+    onOpenConnectors: (() -> Unit)? = null,
     /** Opens the floating theme picker over the pane. */
     onOpenThemes: (() -> Unit)? = null,
     /** Optional Connect to PC shortcut with its live connection state. */
@@ -570,17 +571,17 @@ internal fun ChatHistoryDrawer(
         (systemConnectionState.status == ai.antigem.data.remote.SystemStatus.OFFLINE && isInitialGracePeriod))
     val loading = waitingForHub && (!hasReceivedInitialSync || isLoading) && errorMessage.isNullOrBlank()
     val bounce = rememberBouncyLazyScroll(state.list, edgeFeedback = true)
-    val accounts: (() -> Unit)? = onOpenAccounts ?: if (agyEnabled) ({
-        when {
-            isAuthBusy -> showSigningInProgressDialog = true
-            systemConnectionState.status == ai.antigem.data.remote.SystemStatus.READY -> showProfileDialog = true
-            systemConnectionState.status == ai.antigem.data.remote.SystemStatus.UNAUTHENTICATED -> onLogin()
-            systemConnectionState.status == ai.antigem.data.remote.SystemStatus.OFFLINE ||
-                systemConnectionState.status == ai.antigem.data.remote.SystemStatus.ERROR -> onRetry()
-            else -> onCheckAuth()
-        }
-    }) else null
+    var showMoreSheet by remember { mutableStateOf(false) }
+    val accounts: (() -> Unit)? = null
 
+    if (showMoreSheet) {
+        RedoAiMoreSheet(
+            onDismiss = { showMoreSheet = false },
+            onConnectors = { showMoreSheet = false; (onOpenConnectors ?: onOpenSettings)() },
+            onSettings = { showMoreSheet = false; onOpenSettings() },
+            onNewChat = { showMoreSheet = false; onNewChat() }
+        )
+    }
     Scaffold(
         modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)),
         containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -614,7 +615,10 @@ internal fun ChatHistoryDrawer(
             items(rows, key = { it.key }, contentType = { it.javaClass }) { row ->
                 when (row) {
                     HistoryRow.Controls -> Column(Modifier.fillMaxWidth()) {
-                        HistoryShortcuts(accounts, pcButton)
+                        HistoryShortcuts(
+                            onConnectors = onOpenConnectors ?: onOpenSettings,
+                            onMore = { showMoreSheet = true }
+                        )
                         ChatHistoryFilters(
                             agents = visibleAgents, jarvisEnabled = jarvisEnabled, teamsEnabled = teamsEnabled,
                             teamsHasUnread = teamsHasUnread, folders = folders, filter = filter,

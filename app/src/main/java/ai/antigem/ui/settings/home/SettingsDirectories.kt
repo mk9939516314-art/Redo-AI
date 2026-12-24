@@ -108,7 +108,7 @@ internal fun SettingsDirectory(
                     val title = ai.antigem.ui.settings.search.SettingsSearchData.pageTitle(OPENCODE_PAGE, page) ?: return@mapNotNull null
                     SettingsRowItem(icon, accents[0], title, id = "${OPENCODE_PAGE.name}:$page") { open(route) }
                 }
-                add("OpenCode" to rows)
+                add("Redo AI" to rows)
             }
         }
         else -> emptyList()

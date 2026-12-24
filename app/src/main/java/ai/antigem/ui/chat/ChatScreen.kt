@@ -1915,6 +1915,9 @@ fun ChatScreen(
             onOpenSettings = {
                 navigation.settings(SettingsLaunch(SettingsSection.MAIN), fromDrawer = true)
             },
+            onOpenConnectors = {
+                navigation.settings(SettingsLaunch(SettingsRoute.OpenCode(ai.antigem.ui.opencode.OpenCodeSettingsPage.MCP)), fromDrawer = true)
+            },
             // the sidebar stays open: the picker floats over it so the new look shows on the sidebar and the chat
             onOpenThemes = { showThemePanel = !showThemePanel },
             pcButton = if (pcConnectEnabled) ({ ai.antigem.ui.pc.PcDrawerButton(onClick = { showPcSheet = true }) }) else null,
@@ -3031,12 +3034,12 @@ fun ChatScreen(
                                 is ai.antigem.data.local.LocalInstallerState.Verifying ->
                                     "Verifying sandbox…"
                                 else -> when {
-                                    isInstallingCli -> "Downloading OpenCode CLI & loading free models…"
-                                    isServerBooting -> "Connecting to OpenCode free models…"
-                                    !localInstalled -> "Tap Start to finish the one-time fast setup (free models included)."
+                                    isInstallingCli -> "Setting up Redo AI…"
+                                    isServerBooting -> "Starting Redo AI…"
+                                    !localInstalled -> "Tap Start to finish the one-time setup."
                                     openCodeState == ai.antigem.data.agent.opencode.OpenCodeState.NOT_INSTALLED ->
-                                        "Tap Install to download OpenCode and unlock all free models."
-                                    else -> "Tap Start to launch the engine and load your free models."
+                                        "Tap Start to finish setting up Redo AI."
+                                    else -> "Tap Start to launch Redo AI."
                                 }
                             }
                             val isBusy = isSettingUpSandbox || isInstallingCli || isServerBooting
@@ -3451,7 +3454,7 @@ fun ChatScreen(
                                 is ChatFeedItem.AssistantFooter -> {
                                     AssistantMessageFooter(
                                         message = feedItem.message,
-                                        showStats = showMessageStats,
+                                        showStats = false,
                                         visible = answerMotion == null || feedItem.message.id != answerMotion.id || answerMotion.ready,
                                         isDevModeEnabled = isDevModeEnabled,
                                         canRetry = !isReadOnlyChat,
@@ -3471,7 +3474,7 @@ fun ChatScreen(
                                         MessageBubble(
                                             message = feedItem.message,
                                             modelId = selectedModelId,
-                                            showStats = showMessageStats,
+                                            showStats = false,
                                             isDevModeEnabled = isDevModeEnabled,
                                             onApproveTool = { toolCall, msgId ->
                                                 viewModel.approveAndExecuteTerminalTool(toolCall, msgId)

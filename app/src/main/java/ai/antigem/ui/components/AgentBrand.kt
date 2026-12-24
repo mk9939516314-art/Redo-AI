@@ -76,6 +76,10 @@ internal fun AgentLogo(
     contentDescription: String? = null,
     monochrome: Boolean = false
 ) {
+    if (agent == AgentKind.OPENCODE) {
+        RedoAiStarburst(modifier = modifier, color = OpenCodeAccent)
+        return
+    }
     val dark = background.luminance() < 0.2f
     val painter = LocalAgentLogoPainter.current?.painterFor(agent, dark)
     if (painter == null) {

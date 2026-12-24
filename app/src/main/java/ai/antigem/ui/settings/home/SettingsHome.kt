@@ -33,7 +33,7 @@ internal fun SettingsHome(access: SettingsAvailability, open: (SettingsSection) 
     )
     // Redo AI exposes only OpenCode (free models), mirroring Claude's focused Settings layout.
     val ai = listOf(
-        row(OPENCODE, icons.Agents, orange, "OpenCode & Free Models")
+        row(OPENCODE, icons.Agents, orange, "AI Models & Tools")
     )
     val workspace = listOf(
         row(TERMINAL, icons.Terminal, green),

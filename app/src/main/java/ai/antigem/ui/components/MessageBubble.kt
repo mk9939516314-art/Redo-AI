@@ -310,18 +310,7 @@ fun MessageBubble(
                             .fillMaxWidth()
                             .padding(top = 6.dp)
                     ) {
-                        // Token & Cache Telemetry Badge (Displayed just above action icons)
-                        val usage = message.tokenUsage
-                        if (showStats && usage != null) {
-                            val payloadToShow = message.rawContent ?: message.rawPayload
-                            TokenUsageTelemetryPill(
-                                messageId = message.id, usage = usage, modelId = message.modelId,
-                                onViewPayload = if (!payloadToShow.isNullOrBlank() && onViewRawPayload != null) {
-                                    { onViewRawPayload(payloadToShow) }
-                                } else null
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                        }
+                        // Token & cache telemetry bar intentionally hidden in Redo AI.
 
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -967,16 +956,7 @@ fun AssistantMessageFooter(
                     )
                 }
             }
-            val usage = message.tokenUsage
-            if (showStats && usage != null) {
-                TokenUsageTelemetryPill(
-                    messageId = message.id, usage = usage, modelId = message.modelId,
-                    compact = true,
-                    onViewPayload = if (!payloadToShow.isNullOrBlank() && onViewRawPayload != null) {
-                        { onViewRawPayload(payloadToShow) }
-                    } else null
-                )
-            }
+            // Token usage pill intentionally hidden in Redo AI.
         }
     }
 }

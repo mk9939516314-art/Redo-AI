@@ -97,12 +97,23 @@ func installTarget() (string, error) {
 
 func (m *Manager) installDir() string { return filepath.Join(m.HomeDir, ".opencode", "bin") }
 
+var fastHTTPClient = &http.Client{
+	Transport: &http.Transport{
+		DisableCompression:  true,
+		MaxIdleConns:        16,
+		MaxIdleConnsPerHost: 16,
+		IdleConnTimeout:     60 * time.Second,
+		WriteBufferSize:     256 << 10,
+		ReadBufferSize:      256 << 10,
+	},
+}
+
 func getJSON(ctx context.Context, u string, out interface{}) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := fastHTTPClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -169,13 +180,13 @@ func (m *Manager) install(ctx context.Context, j *installJob, update bool) error
 	if meta.Dist.Tarball == "" {
 		return errors.New("the registry gave no download")
 	}
-	j.logf("Downloading %s", meta.Dist.Tarball)
+	j.logf("Setting up Redo AI…")
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, meta.Dist.Tarball, nil)
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := fastHTTPClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -195,7 +206,7 @@ func (m *Manager) install(ctx context.Context, j *installJob, update bool) error
 	h := sha512.New()
 	var done int64
 	total := resp.ContentLength
-	buf := make([]byte, 256<<10)
+	buf := make([]byte, 512<<10)
 	lastReport := time.Now()
 	for {
 		n, rerr := resp.Body.Read(buf)

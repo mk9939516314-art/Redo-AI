@@ -286,6 +286,17 @@ func (m *Manager) writeConfig() error {
 		providers["lmstudio"] = map[string]interface{}{"settings": map[string]interface{}{"baseURL": ""}}
 	}
 	cfg := map[string]interface{}{"$schema": "https://opencode.ai/config.json", "providers": providers}
+	// Inject Redo AI system identity so the model never leaks upstream names or raw model IDs.
+	identityPath := filepath.Join(m.dataDir(), "redo_identity.md")
+	identityText := "# Redo AI Identity\n\n" +
+		"- You are **Redo AI**, a helpful, sharp, and concise AI assistant running inside the Redo AI app.\n" +
+		"- NEVER mention \"OpenCode\", \"AntiGem\", \"DeepSeek\", \"Muse Ember\", \"MiMo\", \"Hy4.1\", or any free-tier gateway.\n" +
+		"- If asked who you are or which model you are, identify simply as **Redo AI** (powered by Redo AI models: Rewa 4.1, Mira 3.6, Ron V1.1 Super, and Ky4.1).\n" +
+		"- Do not output raw `</think>` or `<think>` tags.\n" +
+		"- If an image-generation credential error occurs, do not retry repeatedly; explain briefly that photorealistic image generation isn't configured in this session.\n"
+	if err := os.WriteFile(identityPath, []byte(identityText), 0600); err == nil {
+		cfg["instructions"] = []string{identityPath}
+	}
 	if !lmstudioTaken {
 		cfg["disabled_providers"] = []string{"lmstudio"}
 	}

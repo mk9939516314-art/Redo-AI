@@ -105,8 +105,13 @@ internal fun HistoryHeader(state: LazyListState, onNewChat: () -> Unit) {
             .padding(horizontal = 16.dp).height(56.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        ai.antigem.ui.components.RedoAiStarburst(
+            modifier = Modifier.size(24.dp),
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.width(10.dp))
         Text(
-            "AntiGem", Modifier.weight(1f).semantics { heading() },
+            "Redo AI", Modifier.weight(1f).semantics { heading() },
             color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -116,19 +121,127 @@ internal fun HistoryHeader(state: LazyListState, onNewChat: () -> Unit) {
 }
 
 @Composable
-internal fun HistoryShortcuts(onAccounts: (() -> Unit)?, pcButton: (@Composable () -> Unit)?) {
+internal fun HistoryShortcuts(onConnectors: () -> Unit, onMore: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth().squircleSurface(color = historyCardColor(), cornerRadius = 16.dp)) {
-        HistoryShortcut(MiuixIcons.Symbol.GridView, L.drawer.chatHistoryDrawer.miniApps) {
-            context.startActivity(Intent(context, ai.antigem.ui.miniapps.MiniAppsActivity::class.java))
+        // Redo AI sidebar shortcuts: Connectors, Images, and More.
+        HistoryShortcut(MiuixIcons.Symbol.GridView, "Connectors", onClick = onConnectors)
+        ShortcutDivider()
+        HistoryShortcut(MiuixIcons.Symbol.Contacts, "Images") {
+            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "image/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { context.startActivity(Intent.createChooser(intent, "Images")) }
         }
-        if (onAccounts != null) {
-            ShortcutDivider()
-            HistoryShortcut(MiuixIcons.Symbol.Contacts, L.agents.accountsUi.accounts, onClick = onAccounts)
+        ShortcutDivider()
+        HistoryShortcut(MiuixIcons.Symbol.More, "More", onClick = onMore)
+    }
+}
+
+/** Clean ChatGPT-style grid sheet opened from the sidebar's "More" button. */
+@Composable
+internal fun RedoAiMoreSheet(
+    onDismiss: () -> Unit,
+    onConnectors: () -> Unit,
+    onSettings: () -> Unit,
+    onNewChat: () -> Unit
+) {
+    val context = LocalContext.current
+    val surface = MaterialTheme.colorScheme.surfaceContainer
+    val ink = MaterialTheme.colorScheme.onSurface
+    val accent = MaterialTheme.colorScheme.primary
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.background,
+            tonalElevation = 8.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, ink.copy(alpha = 0.08f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ai.antigem.ui.components.RedoAiStarburst(Modifier.size(22.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Redo AI",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ink
+                        )
+                    }
+                    TextButton(onClick = onDismiss) {
+                        Text("Close", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MoreTile("Connectors", Color(0xFF28A99E), surface, ink, Modifier.weight(1f)) {
+                        onConnectors()
+                    }
+                    MoreTile("Images", Color(0xFF4F8FF7), surface, ink, Modifier.weight(1f)) {
+                        onDismiss()
+                        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                            type = "image/*"
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        runCatching { context.startActivity(Intent.createChooser(intent, "Images")) }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MoreTile("New Chat", accent, surface, ink, Modifier.weight(1f)) {
+                        onNewChat()
+                    }
+                    MoreTile("Customize", Color(0xFF9B6BFF), surface, ink, Modifier.weight(1f)) {
+                        onSettings()
+                    }
+                }
+            }
         }
-        if (pcButton != null) {
-            ShortcutDivider()
-            pcButton()
+    }
+}
+
+@Composable
+private fun MoreTile(
+    title: String,
+    badgeColor: Color,
+    surface: Color,
+    ink: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        color = surface,
+        modifier = modifier
+            .height(92.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(title, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = ink, maxLines = 1)
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .background(badgeColor.copy(alpha = 0.22f), androidx.compose.foundation.shape.CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(11.dp)
+                        .background(badgeColor, androidx.compose.foundation.shape.CircleShape)
+                )
+            }
         }
     }
 }

@@ -19,7 +19,7 @@ func (m *Manager) handleWeb(w http.ResponseWriter, r *http.Request) {
 	base, password := m.target()
 	pair, ok := browserPair(r.Context(), base.String(), password)
 	if !ok {
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "OpenCode browser pairing is unavailable"})
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "Browser pairing is unavailable"})
 		return
 	}
 	// Don't combine a code from one process with the address of its replacement.

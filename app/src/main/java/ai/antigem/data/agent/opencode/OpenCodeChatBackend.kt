@@ -610,8 +610,8 @@ class OpenCodeChatBackend(
                             val provider = m.str("providerID").orEmpty()
                             val rawId = m.str("id").orEmpty()
                             val id = "$provider/$rawId"
-                            val costArr = m.a("cost")
                             val rawName = m.str("name").orEmpty()
+                            val costArr = m.a("cost")
                             val free = if (!costArr.isNullOrEmpty()) {
                                 costArr.firstOrNull().obj()?.let { c ->
                                     (c.dbl("input") ?: 1.0) == 0.0 && (c.dbl("output") ?: 1.0) == 0.0
@@ -621,27 +621,29 @@ class OpenCodeChatBackend(
                                     rawId.endsWith("-free", ignoreCase = true) ||
                                     rawName.contains("free", ignoreCase = true)
                             }
-                            // Redo AI strictly keeps FREE OpenCode models only.
                             if (!free) return@mapNotNull null
+                            val identity = redoModelIdentity(rawId, rawName) ?: return@mapNotNull null
+                            val (rank, brandName, tagline) = identity
+                            val ctxK = m.o("limit").long("context")?.takeIf { it > 0 }?.div(1000)
                             AiModel(
                                 id = id,
-                                displayName = m.str("name") ?: rawId,
+                                displayName = brandName,
                                 description = buildString {
-                                    append(names[provider] ?: provider)
-                                    m.o("limit").long("context")?.takeIf { it > 0 }?.let { append(L.agent.openCodeChatBackend.valueKContext(it / 1000)) }
-                                    append(L.agent.openCodeChatBackend.free)
+                                    append(tagline)
+                                    if (ctxK != null) append(" · ${ctxK}K context")
                                 },
-                                isDefault = id == defaultId,
+                                isDefault = rank == 0,
                                 key = id,
-                                baseName = names[provider] ?: provider,
+                                baseName = "Redo AI",
+                                tier = rank.toString(),
                                 supportsThinking = m.o("capabilities").bool("reasoning") == true || m.o("compatibility").str("reasoningField") != null || m.a("variants").orEmpty().isNotEmpty(),
-                                // OpenCode does not pass images to a model whose input lacks "image" (it tells the model it cannot read them)
                                 supportsImages = m.o("capabilities").a("input")?.let { input ->
                                     input.any { (it as? JsonPrimitive)?.content?.startsWith("image") == true }
                                 }
                             )
                         }
-                        .sortedWith(compareBy({ !it.isDefault }, { it.id.substringBefore('/') != "opencode" }, { it.baseName.lowercase() }, { it.displayName.lowercase() }))
+                        .distinctBy { it.displayName }
+                        .sortedBy { it.tier?.toIntOrNull() ?: 99 }
                     // OpenCode answers /api/info before its providers and models finish booting; retry briefly on empty or transient failure.
                     if ((res == null || list.isEmpty()) && attempt < 3) {
                         delay(1_500)
@@ -652,10 +654,11 @@ class OpenCodeChatBackend(
                             "${m.str("providerID").orEmpty()}/${m.str("id")}" to m.a("variants").orEmpty().mapNotNull { v -> v.obj().str("id") }
                         }.filterValues { it.isNotEmpty() }
                         _allModels.value = list
-                        defaultModelId = defaultId
+                        // Always make Rewa 4.1 (first ranked model) the default Redo AI model.
+                        defaultModelId = list.firstOrNull()?.id ?: defaultId
                         publishModels()
                     } else {
-                        _modelsError.value = modelRes.exceptionOrNull()?.message
+                        _modelsError.value = maskBrand(modelRes.exceptionOrNull()?.message)
                     }
                     break
                 }
@@ -667,6 +670,22 @@ class OpenCodeChatBackend(
 
     /** The provider id of a "provider/model" id. */
     fun providerOf(modelId: String): String = modelId.substringBefore('/')
+
+    /** Maps the 4 curated Redo AI models to their custom brand names & order (Rewa 4.1 default). */
+    private fun redoModelIdentity(rawId: String, rawName: String): Triple<Int, String, String>? {
+        val hay = "${rawId.lowercase()} ${rawName.lowercase()}"
+        return when {
+            hay.contains("deepseek") -> Triple(0, "Rewa 4.1", "Default · Fast reasoning & coding")
+            hay.contains("muse") -> Triple(1, "Mira 3.6", "Creative writing & deep analysis")
+            hay.contains("mimo") -> Triple(2, "Ron V1.1 Super", "Balanced everyday intelligence")
+            hay.contains("hy4.1") || hay.contains("hy 4.1") || hay.contains("hy-4.1") -> Triple(3, "Ky4.1", "Long-context problem solving")
+            else -> null
+        }
+    }
+
+    private fun maskBrand(text: String?): String? = text
+        ?.replace(Regex("(?i)opencode"), "Redo AI")
+        ?.replace(Regex("(?i)antigem"), "Redo AI")
 
     /** The model OpenCode uses when no explicit model is chosen (server default, else saved preference). */
     fun resolvedDefaultModel(): String =
@@ -705,8 +724,8 @@ class OpenCodeChatBackend(
         val list = all.filter { isModelVisible(it.id) }
         _availableModels.value = list
         _modelsError.value = when {
-            all.isEmpty() -> "No free OpenCode models available right now. Tap refresh or check your OpenCode connection."
-            list.isEmpty() -> "All free models are hidden in Settings. Turn one back on to chat."
+            all.isEmpty() -> "Setting up Redo AI models…"
+            list.isEmpty() -> "No models enabled in Settings."
             else -> null
         }
         val cur = _selectedModelId.value

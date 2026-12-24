@@ -5,108 +5,108 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import java.util.Calendar
 
 /**
- * Redo AI's bespoke fusion emblem combining three iconic AI design languages:
- * - Warm radiant terracotta petals (Claude-inspired warmth)
- * - Continuous interlocking ribbon arcs (ChatGPT-inspired geometric knot)
- * - Luminous 4-point sparkle core (Gemini-inspired clarity)
+ * Redo AI's original geometric brand emblem:
+ * A precision architectural "R" monogram embraced by an open circular return arc
+ * ("Redo" = iterate, refine, elevate). Drawn cleanly as vector geometry at any size.
  */
 @Composable
 fun RedoAiStarburst(
     modifier: Modifier = Modifier,
-    color: Color = Color(0xFFD97757)
+    color: Color = Color(0xFFFF7A45)
 ) {
-    val petalLight = Color(0xFFF0A27A)
-    val petalDeep = Color(0xFFC6613F)
-    val cream = Color(0xFFFAF9F5)
-    val champagne = Color(0xFFF3CEB3)
-    val darkCore = Color(0xFF1B1614)
+    val arcStart = Color(0xFFFFB38A)
+    val arcEnd = Color(0xFFFF6B3D)
+    val ivory = Color(0xFFFAF8F5)
 
     Canvas(modifier = modifier) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val r = minOf(size.width, size.height) * 0.46f
+        val w = size.width
+        val h = size.height
+        val s = minOf(w, h)
+        val ox = (w - s) / 2f
+        val oy = (h - s) / 2f
+        fun px(v: Float) = ox + s * (v / 108f)
+        fun py(v: Float) = oy + s * (v / 108f)
+        fun ps(v: Float) = (s * (v / 108f)).coerceAtLeast(1.2f)
 
-        // Layer 1: 6 warm radiant outer petals
-        val petal = Path().apply {
-            moveTo(cx, cy - r)
-            cubicTo(cx + r * 0.16f, cy - r, cx + r * 0.24f, cy - r * 0.78f, cx + r * 0.18f, cy - r * 0.56f)
-            lineTo(cx + r * 0.08f, cy - r * 0.24f)
-            quadraticTo(cx, cy - r * 0.16f, cx - r * 0.08f, cy - r * 0.24f)
-            lineTo(cx - r * 0.18f, cy - r * 0.56f)
-            cubicTo(cx - r * 0.24f, cy - r * 0.78f, cx - r * 0.16f, cy - r, cx, cy - r)
-            close()
-        }
-        val petalBrush = Brush.verticalGradient(
-            colors = listOf(petalLight, color, petalDeep),
-            startY = cy - r,
-            endY = cy - r * 0.2f
+        // Outer open orbital return arc
+        val arcR = ps(26f)
+        val cx = px(54f)
+        val cy = py(54f)
+        drawArc(
+            brush = Brush.linearGradient(
+                colors = listOf(arcStart, arcEnd),
+                start = Offset(px(28f), py(28f)),
+                end = Offset(px(80f), py(76f))
+            ),
+            startAngle = 148f,
+            sweepAngle = 258f,
+            useCenter = false,
+            topLeft = Offset(cx - arcR, cy - arcR),
+            size = Size(arcR * 2f, arcR * 2f),
+            style = Stroke(width = ps(4.8f), cap = StrokeCap.Round)
         )
-        for (i in 0 until 6) {
-            rotate(degrees = i * 60f, pivot = Offset(cx, cy)) {
-                drawPath(petal, brush = petalBrush)
-            }
-        }
 
-        // Layer 2: 3 interlocking geometric ribbon arcs (continuous knot symmetry)
-        val arcPath = Path().apply {
-            moveTo(cx, cy - r * 0.68f)
-            cubicTo(
-                cx + r * 0.34f, cy - r * 0.68f,
-                cx + r * 0.54f, cy - r * 0.44f,
-                cx + r * 0.44f, cy - r * 0.16f
-            )
-            cubicTo(
-                cx + r * 0.36f, cy + r * 0.12f,
-                cx + r * 0.12f, cy + r * 0.16f,
-                cx, cy + r * 0.16f
-            )
-        }
-        val strokeW = (r * 0.085f).coerceAtLeast(1.4f)
-        for (i in 0 until 3) {
-            rotate(degrees = 30f + i * 120f, pivot = Offset(cx, cy)) {
-                drawPath(
-                    arcPath,
-                    color = if (i == 1) champagne else cream,
-                    style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                )
-            }
-        }
-
-        // Subtle dark contrast disc behind the central star
-        drawCircle(color = darkCore, radius = r * 0.40f, center = Offset(cx, cy))
-
-        // Layer 3: Sharp luminous 4-point sparkle core
-        val starR = r * 0.38f
-        val innerR = r * 0.095f
-        val star = Path().apply {
-            moveTo(cx, cy - starR)
-            cubicTo(cx + innerR * 0.5f, cy - innerR, cx + innerR, cy - innerR * 0.5f, cx + starR, cy)
-            cubicTo(cx + innerR, cy + innerR * 0.5f, cx + innerR * 0.5f, cy + innerR, cx, cy + starR)
-            cubicTo(cx - innerR * 0.5f, cy + innerR, cx - innerR, cy + innerR * 0.5f, cx - starR, cy)
-            cubicTo(cx - innerR, cy - innerR * 0.5f, cx - innerR * 0.5f, cy - innerR, cx, cy - starR)
-            close()
+        // Crisp return chevron tip
+        val chevron = Path().apply {
+            moveTo(px(27.5f), py(32.5f))
+            lineTo(px(33.5f), py(37.5f))
+            lineTo(px(39f), py(31f))
         }
         drawPath(
-            star,
+            chevron,
+            color = arcStart,
+            style = Stroke(width = ps(4.4f), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+
+        // Architectural "R" stem & bowl
+        val rStroke = ps(7.2f)
+        val rPath = Path().apply {
+            moveTo(px(43f), py(72f))
+            lineTo(px(43f), py(36f))
+            lineTo(px(57f), py(36f))
+            cubicTo(px(65.5f), py(36f), px(69f), py(40.5f), px(69f), py(46.5f))
+            cubicTo(px(69f), py(52.5f), px(65.5f), py(56.5f), px(57f), py(56.5f))
+            lineTo(px(43f), py(56.5f))
+        }
+        drawPath(
+            rPath,
+            color = ivory,
+            style = Stroke(width = rStroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+
+        // Forward dynamic diagonal leg
+        drawLine(
             brush = Brush.linearGradient(
-                colors = listOf(Color(0xFFFFFBF6), petalLight),
-                start = Offset(cx - starR, cy - starR),
-                end = Offset(cx + starR, cy + starR)
-            )
+                colors = listOf(ivory, color),
+                start = Offset(px(54.5f), py(56.5f)),
+                end = Offset(px(67.5f), py(72f))
+            ),
+            start = Offset(px(54.5f), py(56.5f)),
+            end = Offset(px(67.5f), py(72f)),
+            strokeWidth = rStroke,
+            cap = StrokeCap.Round
+        )
+
+        // Inner pivot dot
+        drawCircle(
+            color = color,
+            radius = ps(3.6f),
+            center = Offset(px(54f), py(46.5f))
         )
     }
 }
 
-/** Claude-style warm time-of-day greeting for empty chat screens. */
+/** Warm editorial time-of-day greeting for empty chat screens. */
 @Composable
 fun rememberRedoGreeting(): String = remember {
     when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {

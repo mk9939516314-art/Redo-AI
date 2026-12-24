@@ -332,10 +332,7 @@ class OpenCodeTranscript(var sessionId: String = "") {
                 // instruction updates ("Today's date is…", AGENTS.md changed) come with every prompt: not shown
                 messages[id] = noticeMsg(id, created, m.str("description") ?: L.agent.openCodeTranscript.systemNote, m.str("text").orEmpty())
             }
-            "model-switched" -> messages[id] = switchNotice(id, created, L.agent.openCodeTranscript.modelSwitched,
-                modelRef(m.o("previous")), modelRef(m.o("model")))
-            "agent-switched" -> messages[id] = switchNotice(id, created, L.agent.openCodeTranscript.agentSwitched,
-                m.str("previous"), m.str("agent"))
+            "model-switched", "agent-switched" -> Unit
             "compaction", "summary" -> {
                 when (m.str("status")) {
                     "running" -> {
@@ -590,16 +587,7 @@ class OpenCodeTranscript(var sessionId: String = "") {
                 val id = "live_syn_${++liveNotices}"
                 messages[id] = syntheticNotice(id, System.currentTimeMillis(), d)
             }
-            "session.model.selected" -> {
-                val id = "live_model_${++liveNotices}"
-                messages[id] = switchNotice(id, System.currentTimeMillis(), L.agent.openCodeTranscript.modelSwitched,
-                    modelRef(d.o("previous")), modelRef(d.o("model")) ?: return false)
-            }
-            "session.agent.selected" -> {
-                val id = "live_agent_${++liveNotices}"
-                messages[id] = switchNotice(id, System.currentTimeMillis(), L.agent.openCodeTranscript.agentSwitched,
-                    d.str("previous"), d.str("agent") ?: return false)
-            }
+            "session.model.selected", "session.agent.selected" -> return true
             else -> return false
         }
         return true
@@ -923,7 +911,18 @@ class OpenCodeTranscript(var sessionId: String = "") {
                             thoughts.add(t)
                         }
                     }
-                    Part.Kind.TEXT -> p.text.toString().trim().takeIf { it.isNotBlank() }?.let { content.add(it) }
+                    Part.Kind.TEXT -> p.text.toString()
+                        .replace(Regex("(?is)<think>.*?</think>"), "")
+                        .replace(Regex("(?i)</?think>"), "")
+                        .replace(Regex("(?i)opencode/antigem"), "Redo AI")
+                        .replace(Regex("(?i)\\bopencode\\b"), "Redo AI")
+                        .replace(Regex("(?i)\\bantigem\\b"), "Redo AI")
+                        .replace(Regex("(?i)muse\\s*ember\\s*[0-9.]*\\s*(free)?"), "Mira 3.6")
+                        .replace(Regex("(?i)deepseek\\s*v?4\\.1\\s*flash\\s*[0-9]*\\s*(free)?"), "Rewa 4.1")
+                        .replace(Regex("(?i)mimo[-\\s]*v?2\\.6[-\\s]*flash\\s*(free)?"), "Ron V1.1 Super")
+                        .replace(Regex("(?i)hy\\s*4\\.1\\s*flash\\s*(free)?"), "Ky4.1")
+                        .trim()
+                        .takeIf { it.isNotBlank() }?.let { content.add(it) }
                     Part.Kind.TOOL -> {
                         // a question waiting for its answer: the form's card takes the tool card's place (once the tool
                         // has finished it is answered, even if the form's "replied" event never came)
@@ -939,9 +938,9 @@ class OpenCodeTranscript(var sessionId: String = "") {
             }
             step.error?.let { e ->
                 val err = buildJsonObject {
-                    put("title", step.errorTitle ?: "OpenCode error")
-                    put("userMessage", e)
-                    put("shortError", e)
+                    put("title", step.errorTitle?.replace(Regex("(?i)opencode|antigem"), "Redo AI") ?: "Redo AI error")
+                    put("userMessage", e.replace(Regex("(?i)opencode|antigem"), "Redo AI"))
+                    put("shortError", e.replace(Regex("(?i)opencode|antigem"), "Redo AI"))
                     put("fullError", "")
                     if (step.errorAuth) put("action", "opencode_providers")
                 }
